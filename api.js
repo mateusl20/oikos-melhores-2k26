@@ -25,7 +25,7 @@ const mockApi = {
     return { questions: mock.qs.map((q) => {
       const a = mock.votes[q.id];
       if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
-      if (a.length >= 5) return { ...q, mode: 'choice', options: mockTally(a).slice(0, 5).map((g) => ({ id: norm(g.label), label: g.label })) };
+      if (a.length >= 5) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => x.label.localeCompare(y.label, 'pt')) };
       return { ...q, mode: 'free', options: [] };
     }) };
   },

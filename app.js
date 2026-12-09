@@ -52,7 +52,8 @@ function question(q, i, total) {
        <button class="btn" id="send">Enviar</button>`
     : `<div class="options ${photos ? 'photos' : ''}">${q.options.map((o) => photos
         ? `<button class="opt" data-a="${esc(o.id)}"><img src="${esc(o.url)}" alt="${esc(o.label)}"><span>${esc(o.label)}</span></button>`
-        : `<button class="opt text" data-a="${esc(o.label)}">${esc(o.label)}</button>`).join('')}</div>`;
+        : `<button class="opt text" data-a="${esc(o.label)}">${esc(o.label)}</button>`).join('')}
+       ${photos ? '' : '<button class="opt text other" id="other">Outro…</button>'}</div>`;
   const s = el(`<section class="screen"><div class="progress">${i + 1} / ${total}</div><h2>${esc(q.text)}</h2>${body}<p class="err" id="err"></p></section>`);
   const err = s.querySelector('#err');
   const controls = () => s.querySelectorAll('button, input');
@@ -83,7 +84,9 @@ function question(q, i, total) {
     send.onclick = () => submit(input.value, send);
     input.onkeydown = (e) => { if (e.key === 'Enter') submit(input.value, send); };
   } else {
-    s.querySelectorAll('.opt').forEach((b) => { b.onclick = () => submit(b.dataset.a, b); });
+    s.querySelectorAll('.opt[data-a]').forEach((b) => { b.onclick = () => submit(b.dataset.a, b); });
+    const other = s.querySelector('#other'); // a name nobody has voted for yet: back to the text field
+    if (other) other.onclick = () => question({ ...q, mode: 'free' }, i, total);
   }
   show(s);
 }

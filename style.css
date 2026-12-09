@@ -46,6 +46,7 @@ input[type=text]:focus { border-color: var(--accent); }
 .opt { padding: 0; overflow: hidden; text-align: center; background: var(--card); border: 2px solid transparent; border-radius: 16px; color: var(--fg);
   font: 600 18px var(--font); min-height: 56px; cursor: pointer; transition: transform .12s, border-color .2s; }
 .opt:active { transform: scale(.97); border-color: var(--accent); }
+.opt.other { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
 .opt:disabled { opacity: .5; }
 .opt img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .opt span { display: block; padding: 12px; }

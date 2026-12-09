@@ -25,11 +25,13 @@ check('tally groups variants, label = most frequent raw form', () =>
 check('tally label tie goes to code-unit alphabetical', () => eq(tally(['joao', 'João'])[0].label, 'João'));
 check('tally tie order is by key', () => eq(tally(['b', 'a']).map(g => g.key), ['a', 'b']));
 
-const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 20, topN: 5 };
+const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 50 };
 const many = n => Array.from({ length: n }, (_, i) => 'n' + (i % 8));
-check('buildQuestionState 19 answers is free', () => { const s = buildQuestionState(q, many(19), [], cfg); eq(s.mode, 'free'); eq(s.options, []); });
-check('buildQuestionState 20 answers is choice', () => eq(buildQuestionState(q, many(20), [], cfg).mode, 'choice'));
-check('buildQuestionState choice offers topN options', () => eq(buildQuestionState(q, many(24), [], cfg).options.length, 5));
+check('buildQuestionState 49 answers is free', () => { const s = buildQuestionState(q, many(49), [], cfg); eq(s.mode, 'free'); eq(s.options, []); });
+check('buildQuestionState 50 answers is choice', () => eq(buildQuestionState(q, many(50), [], cfg).mode, 'choice'));
+check('choice offers every distinct answer, not just a top few', () => eq(buildQuestionState(q, many(50), [], cfg).options.length, 8));
+check('choice options are alphabetical, accent-aware, one per person', () =>
+  eq(buildQuestionState(q, ['Zé', 'Bruno', 'Ana', 'ana', 'Álvaro'], [], { threshold: 5 }).options.map(o => o.label), ['Álvaro', 'Ana', 'Bruno', 'Zé']));
 const photos = [{ id: 'p1', label: 'A', url: 'img/a.jpg' }, { id: 'p2', label: 'B', url: 'img/b.jpg' }];
 const pq = { id: 'q4', text: 'Foto?', type: 'photo' };
 check('photo question is choice with 0 votes', () => { const s = buildQuestionState(pq, [], photos, cfg); eq(s.mode, 'choice'); eq(s.options, photos); });

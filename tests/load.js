@@ -1,5 +1,5 @@
 // Usage: node tests/load.js <API_URL> <PIN>
-// Needs a text question with id "load-test" in the Questions tab (delete its votes afterwards).
+// Needs a text question (and its votes empty at the start, so the 50 sent here cross the threshold) with id "load-test" in the Questions tab (delete its votes afterwards).
 const [url, pin] = process.argv.slice(2);
 if (!url || !pin) { console.log('usage: node tests/load.js <API_URL> <PIN>'); process.exit(2); }
 let failed = 0;
@@ -23,9 +23,12 @@ const names = ['João', 'joao', 'JOÃO', 'Ana', 'ana ', 'Maria'];
   check('total grew by exactly 50', totalOf(after) === start + 50, 'start ' + start + ' now ' + totalOf(after));
   const q = after.questions.find((x) => x.id === 'load-test');
   check('João/joao/JOÃO are one group of 3x', q.groups.some((g) => /^jo[aã]o$/i.test(g.label) && g.count >= 24));
+  await new Promise((r) => setTimeout(r, 6000)); // the backend caches state for 5 s
   const state = await get('action=state');
   const lt = state.questions.find((x) => x.id === 'load-test');
-  check('question switched to choice with at most topN options', lt.mode === 'choice' && lt.options.length > 0 && lt.options.length <= 5, JSON.stringify(lt));
+  const labels = lt.options.map((o) => o.label);
+  check('question switched to choice at 50 votes', lt.mode === 'choice' && labels.length > 0, JSON.stringify(lt));
+  check('options are one per person, alphabetical', labels.length === 3 && labels.join() === [...labels].sort((a, b) => a.localeCompare(b, 'pt')).join(), labels.join());
   const bad = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ questionId: 'load-test', answer: '   ' }) }).then((r) => r.json());
   check('empty answer is rejected', bad.ok === false);
   process.exit(failed ? 1 : 0);

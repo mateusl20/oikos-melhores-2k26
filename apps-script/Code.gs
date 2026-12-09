@@ -42,7 +42,9 @@ function buildQuestionState(question, answers, photos, cfg) {
     s.options = photos;
   } else if (answers.length >= cfg.threshold) {
     s.mode = 'choice';
-    s.options = tally(answers).slice(0, cfg.topN).map(function (g) { return { id: g.key, label: g.label }; });
+    // Every distinct person, once, alphabetical (accent-aware) so voters find their name fast.
+    s.options = tally(answers).map(function (g) { return { id: g.key, label: g.label }; })
+      .sort(function (a, b) { return a.label.localeCompare(b.label, 'pt'); });
   }
   return s;
 }
@@ -93,10 +95,10 @@ function jsonOut_(obj) {
 }
 
 function config_() {
-  var c = { threshold: 20, topN: 5 };
+  var c = { threshold: 50 };
   cachedTab_('Config').forEach(function (r) {
     var n = Number(r.value);
-    if ((r.key === 'threshold' || r.key === 'topN') && n > 0) c[r.key] = n;
+    if (r.key === 'threshold' && n > 0) c.threshold = n;
   });
   return c;
 }
@@ -175,7 +177,7 @@ function setup() {
     Questions: [['q1', 'Quem é a pessoa mais engraçada?', 'text'], ['q2', 'Qual foi o melhor momento do ano?', 'text'],
       ['q3', 'Quem merece o prémio de melhor amigo?', 'text'], ['q4', 'Qual é a melhor foto do ano?', 'photo']],
     Photos: [['q4', 'p1', 'Foto 1', 'img/1.jpg'], ['q4', 'p2', 'Foto 2', 'img/2.jpg'], ['q4', 'p3', 'Foto 3', 'img/3.jpg']],
-    Config: [['threshold', 20], ['topN', 5]]
+    Config: [['threshold', 50]]
   };
   Object.keys(TABS).forEach(function (name) {
     if (ss_().getSheetByName(name)) return;
