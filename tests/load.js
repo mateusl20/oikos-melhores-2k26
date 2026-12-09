@@ -1,5 +1,5 @@
 // Usage: node tests/load.js <API_URL> <PIN>
-// Needs a text question (and its votes empty at the start, so the 50 sent here cross the threshold) with id "load-test" in the Questions tab (delete its votes afterwards).
+// Needs a text question with id "load-test": apply worker/seed-test.sql first and remove it afterwards (the command is in that file).
 const [url, pin] = process.argv.slice(2);
 if (!url || !pin) { console.log('usage: node tests/load.js <API_URL> <PIN>'); process.exit(2); }
 let failed = 0;

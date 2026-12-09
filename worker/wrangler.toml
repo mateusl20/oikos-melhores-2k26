@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "oikos-poll"
-database_id = "REPLACE_AFTER_d1_create" # local dev ignores it
+database_id = "a113f371-933f-481a-84b4-073d931507c4"
