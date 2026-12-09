@@ -77,13 +77,24 @@ function readTab_(name) {
   });
 }
 
+// Questions, Photos and Config rarely change: keep them in the script cache for 60 s so a vote
+// does not re-read the Sheet. Edits to those tabs show up within a minute.
+function cachedTab_(name) {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('tab:' + name);
+  if (hit) return JSON.parse(hit);
+  var rows = readTab_(name);
+  cache.put('tab:' + name, JSON.stringify(rows), 60);
+  return rows;
+}
+
 function jsonOut_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function config_() {
   var c = { threshold: 20, topN: 5 };
-  readTab_('Config').forEach(function (r) {
+  cachedTab_('Config').forEach(function (r) {
     var n = Number(r.value);
     if ((r.key === 'threshold' || r.key === 'topN') && n > 0) c[r.key] = n;
   });
@@ -107,21 +118,30 @@ function photosFor_(photos, qid) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  var questions = readTab_('Questions');
-  var photos = readTab_('Photos');
-  var by = answersByQuestion_();
   if (p.action === 'state') {
+    // The whole state is cached for 5 s: at most one read of the Votes tab per 5 s, however many voters.
+    var cache = CacheService.getScriptCache();
+    var hit = cache.get('state');
+    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    var photos = cachedTab_('Photos');
+    var by = answersByQuestion_();
     var cfg = config_();
-    return jsonOut_({ questions: questions.map(function (q) {
+    var out = JSON.stringify({ questions: cachedTab_('Questions').map(function (q) {
       return buildQuestionState(q, by[q.id] || [], photosFor_(photos, q.id), cfg);
     }) });
+    cache.put('state', out, 5);
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   }
   if (p.action === 'results') {
     var pin = PropertiesService.getScriptProperties().getProperty('PIN');
     if (!pin || String(p.pin) !== pin) return jsonOut_({ ok: false, error: 'pin' });
+    // Results are never cached: the organiser always sees the live counts.
+    var questions = readTab_('Questions');
+    var allPhotos = readTab_('Photos');
+    var byQ = answersByQuestion_();
     return jsonOut_({ questions: questions.map(function (q) {
-      var answers = by[q.id] || [];
-      var labels = photosFor_(photos, q.id).reduce(function (m, ph) { m[normalizeKey(ph.id)] = ph.label; return m; }, {});
+      var answers = byQ[q.id] || [];
+      var labels = photosFor_(allPhotos, q.id).reduce(function (m, ph) { m[normalizeKey(ph.id)] = ph.label; return m; }, {});
       var groups = q.type === 'photo'
         ? tally(answers).map(function (g) { return { label: labels[g.key] || g.label, count: g.count }; })
         : tally(answers).map(function (g) { return { label: g.label, count: g.count }; });
@@ -135,9 +155,9 @@ function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return jsonOut_({ ok: false, error: 'bad_request' }); }
   if (!body || typeof body !== 'object') return jsonOut_({ ok: false, error: 'bad_request' });
-  var q = readTab_('Questions').filter(function (r) { return String(r.id) === String(body && body.questionId); })[0];
+  var q = cachedTab_('Questions').filter(function (r) { return String(r.id) === String(body && body.questionId); })[0];
   if (!q) return jsonOut_({ ok: false, error: 'unknown_question' });
-  var v = validateVote(q, photosFor_(readTab_('Photos'), q.id), body.answer);
+  var v = validateVote(q, photosFor_(cachedTab_('Photos'), q.id), body.answer);
   if (!v.ok) return jsonOut_(v);
   var lock = LockService.getScriptLock();
   try { lock.waitLock(30000); } catch (err) { return jsonOut_({ ok: false, error: 'busy' }); }
