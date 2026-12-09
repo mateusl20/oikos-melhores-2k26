@@ -1,7 +1,7 @@
 // ===== Pure logic (no SpreadsheetApp here; unit-tested by tests/logic.test.js) =====
 
 function normalizeKey(s) {
-  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 // Returns the cleaned answer, or null when it is empty or longer than 40 characters.

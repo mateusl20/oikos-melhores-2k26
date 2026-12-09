@@ -14,7 +14,7 @@ const mock = {
   ],
   photos: [{ id: 'p1', label: 'Foto 1', url: svg('#ff4d8d') }, { id: 'p2', label: 'Foto 2', url: svg('#7c4dff') }, { id: 'p3', label: 'Foto 3', url: svg('#00c2a8') }],
 };
-const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function mockTally(a) {
   const g = Object.create(null);
   a.forEach((x) => { const k = norm(x); (g[k] ||= { label: x, count: 0 }).count++; });
