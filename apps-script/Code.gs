@@ -55,3 +55,111 @@ function validateVote(question, photos, rawAnswer) {
   var a = sanitizeAnswer(rawAnswer);
   return a === null ? { ok: false, error: 'invalid_answer' } : { ok: true, answer: a };
 }
+
+// ===== Apps Script glue (Sheet access, HTTP). Verified by the load test, not by unit tests. =====
+
+var TABS = {
+  Questions: ['id', 'text', 'type'],
+  Photos: ['questionId', 'id', 'label', 'url'],
+  Votes: ['timestamp', 'questionId', 'answer'],
+  Config: ['key', 'value']
+};
+
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+
+function readTab_(name) {
+  var v = ss_().getSheetByName(name).getDataRange().getValues();
+  var head = v.shift();
+  return v.filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var o = {};
+    head.forEach(function (h, i) { o[h] = r[i]; });
+    return o;
+  });
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function config_() {
+  var c = { threshold: 20, topN: 5 };
+  readTab_('Config').forEach(function (r) {
+    var n = Number(r.value);
+    if ((r.key === 'threshold' || r.key === 'topN') && n > 0) c[r.key] = n;
+  });
+  return c;
+}
+
+// Answers defused by sanitizeAnswer may come back with the leading ' still in place.
+function answersByQuestion_() {
+  var by = {};
+  readTab_('Votes').forEach(function (r) {
+    var a = String(r.answer).replace(/^'(?=[=+\-@])/, '');
+    (by[r.questionId] = by[r.questionId] || []).push(a);
+  });
+  return by;
+}
+
+function photosFor_(photos, qid) {
+  return photos.filter(function (p) { return p.questionId === qid; })
+    .map(function (p) { return { id: p.id, label: p.label, url: p.url }; });
+}
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var questions = readTab_('Questions');
+  var photos = readTab_('Photos');
+  var by = answersByQuestion_();
+  if (p.action === 'state') {
+    var cfg = config_();
+    return jsonOut_({ questions: questions.map(function (q) {
+      return buildQuestionState(q, by[q.id] || [], photosFor_(photos, q.id), cfg);
+    }) });
+  }
+  if (p.action === 'results') {
+    var pin = PropertiesService.getScriptProperties().getProperty('PIN');
+    if (!pin || String(p.pin) !== pin) return jsonOut_({ ok: false, error: 'pin' });
+    return jsonOut_({ questions: questions.map(function (q) {
+      var answers = by[q.id] || [];
+      var labels = photosFor_(photos, q.id).reduce(function (m, ph) { m[normalizeKey(ph.id)] = ph.label; return m; }, {});
+      var groups = q.type === 'photo'
+        ? tally(answers).map(function (g) { return { label: labels[g.key] || g.label, count: g.count }; })
+        : tally(answers).map(function (g) { return { label: g.label, count: g.count }; });
+      return { id: q.id, text: q.text, total: answers.length, groups: groups };
+    }) });
+  }
+  return jsonOut_({ ok: false, error: 'bad_request' });
+}
+
+function doPost(e) {
+  var body;
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return jsonOut_({ ok: false, error: 'bad_request' }); }
+  var q = readTab_('Questions').filter(function (r) { return r.id === body.questionId; })[0];
+  if (!q) return jsonOut_({ ok: false, error: 'unknown_question' });
+  var v = validateVote(q, photosFor_(readTab_('Photos'), q.id), body.answer);
+  if (!v.ok) return jsonOut_(v);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ss_().getSheetByName('Votes').appendRow([new Date(), q.id, v.answer]);
+  } finally {
+    lock.releaseLock();
+  }
+  return jsonOut_({ ok: true });
+}
+
+// Run once from the Apps Script editor. Safe to run twice: existing tabs are left alone.
+function setup() {
+  var samples = {
+    Questions: [['q1', 'Quem é a pessoa mais engraçada?', 'text'], ['q2', 'Qual foi o melhor momento do ano?', 'text'],
+      ['q3', 'Quem merece o prémio de melhor amigo?', 'text'], ['q4', 'Qual é a melhor foto do ano?', 'photo']],
+    Photos: [['q4', 'p1', 'Foto 1', 'img/1.jpg'], ['q4', 'p2', 'Foto 2', 'img/2.jpg'], ['q4', 'p3', 'Foto 3', 'img/3.jpg']],
+    Config: [['threshold', 20], ['topN', 5]]
+  };
+  Object.keys(TABS).forEach(function (name) {
+    if (ss_().getSheetByName(name)) return;
+    var sh = ss_().insertSheet(name);
+    sh.appendRow(TABS[name]);
+    (samples[name] || []).forEach(function (r) { sh.appendRow(r); });
+  });
+}
