@@ -1,17 +1,11 @@
-// Loads apps-script/Code.gs (plain global functions) and checks the pure logic.
-const fs = require('fs'), vm = require('vm'), path = require('path');
-const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), ctx);
+// Unit tests for the pure voting logic shared by the Worker.
+import { normalizeKey, sanitizeAnswer, tally, buildQuestionState, validateVotes, validateVote } from '../worker/src/logic.mjs';
 let failed = 0;
 function check(name, fn) {
   try { fn(); console.log('PASS ' + name); }
   catch (e) { failed++; console.log('FAIL ' + name + ' - ' + e.message); }
 }
 const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + ' !== ' + JSON.stringify(b)); };
-const f = (name) => (...a) => ctx[name](...a); // late lookup so a missing function is a FAIL, not a crash
-const normalizeKey = f('normalizeKey'), sanitizeAnswer = f('sanitizeAnswer'), tally = f('tally'),
-  buildQuestionState = f('buildQuestionState'), validateVote = f('validateVote');
-
 check('normalizeKey strips case, accents, extra spaces', () => eq(normalizeKey('  JoÃo  Silva '), 'joao silva'));
 check('sanitizeAnswer rejects empty', () => eq(sanitizeAnswer(''), null));
 check('sanitizeAnswer rejects whitespace only', () => eq(sanitizeAnswer('   '), null));
@@ -46,17 +40,8 @@ check('tally survives prototype-named answers', () => {
   eq(t.reduce((n, g) => n + g.count, 0), 5);
   eq(t[0].count, 2);
 });
-check('options stay alphabetical even where localeCompare is unavailable', () => {
-  // Apps Script's runtime may not honour localeCompare; simulate an engine where it ignores order.
-  const c2 = vm.createContext({});
-  vm.runInContext('String.prototype.localeCompare = function () { return 0; };', c2);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), c2);
-  const o = c2.buildQuestionState({ id: 'q', text: 't', type: 'text' }, ['Zé', 'Zé', 'Bruno', 'Ana', 'Álvaro'], [], { threshold: 5, total: 5 }).options;
-  eq(o.map(x => x.label), ['Álvaro', 'Ana', 'Bruno', 'Zé']);
-});
 const qs = [{ id: 'q1', type: 'text' }, { id: 'q4', type: 'photo' }];
 const allPhotos = [{ questionId: 'q4', id: 'p1', label: 'A', url: 'x' }];
-const validateVotes = f('validateVotes');
 check('validateVotes accepts a batch for text and photo questions', () =>
   eq(validateVotes(qs, allPhotos, [{ questionId: 'q1', answer: ' Ana ' }, { questionId: 'q4', answer: 'p1' }]), { ok: true, rows: [['q1', 'Ana'], ['q4', 'p1']] }));
 check('validateVotes reports the index of an empty answer and stores nothing', () =>
