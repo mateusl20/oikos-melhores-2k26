@@ -6,6 +6,7 @@ const ERRORS = {
   invalid_answer: 'Escreve uma resposta (até 40 caracteres).',
   unknown_option: 'Essa opção já não existe. Escolhe outra.',
 };
+ERRORS.busy = 'Está muita gente a votar. Tenta outra vez.';
 const NET_ERROR = 'Não deu para enviar. Tenta outra vez.';
 
 function el(html) {

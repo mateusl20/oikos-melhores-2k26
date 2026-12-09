@@ -16,7 +16,7 @@ const mock = {
 };
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function mockTally(a) {
-  const g = {};
+  const g = Object.create(null);
   a.forEach((x) => { const k = norm(x); (g[k] ||= { label: x, count: 0 }).count++; });
   return Object.values(g).sort((x, y) => y.count - x.count);
 }

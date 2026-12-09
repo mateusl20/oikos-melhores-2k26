@@ -16,11 +16,11 @@ function sanitizeAnswer(s) {
 // Groups answers by normalizeKey. Label = most frequent raw form (ties: code-unit alphabetical).
 // Sorted by count desc, then key asc.
 function tally(answers) {
-  var groups = {};
+  var groups = Object.create(null); // plain {} breaks on answers like "constructor"
   answers.forEach(function (a) {
     var raw = String(a).replace(/\s+/g, ' ').trim();
     var k = normalizeKey(raw);
-    var g = groups[k] || (groups[k] = { key: k, count: 0, forms: {} });
+    var g = groups[k] || (groups[k] = { key: k, count: 0, forms: Object.create(null) });
     g.count++;
     g.forms[raw] = (g.forms[raw] || 0) + 1;
   });
@@ -49,8 +49,8 @@ function buildQuestionState(question, answers, photos, cfg) {
 
 function validateVote(question, photos, rawAnswer) {
   if (question.type === 'photo') {
-    var known = photos.some(function (p) { return p.id === rawAnswer; });
-    return known ? { ok: true, answer: rawAnswer } : { ok: false, error: 'unknown_option' };
+    var known = photos.some(function (p) { return String(p.id) === String(rawAnswer); });
+    return known ? { ok: true, answer: String(rawAnswer) } : { ok: false, error: 'unknown_option' };
   }
   var a = sanitizeAnswer(rawAnswer);
   return a === null ? { ok: false, error: 'invalid_answer' } : { ok: true, answer: a };
@@ -92,7 +92,7 @@ function config_() {
 
 // Answers defused by sanitizeAnswer may come back with the leading ' still in place.
 function answersByQuestion_() {
-  var by = {};
+  var by = Object.create(null);
   readTab_('Votes').forEach(function (r) {
     var a = String(r.answer).replace(/^'(?=[=+\-@])/, '');
     (by[r.questionId] = by[r.questionId] || []).push(a);
@@ -101,7 +101,7 @@ function answersByQuestion_() {
 }
 
 function photosFor_(photos, qid) {
-  return photos.filter(function (p) { return p.questionId === qid; })
+  return photos.filter(function (p) { return String(p.questionId) === String(qid); })
     .map(function (p) { return { id: p.id, label: p.label, url: p.url }; });
 }
 
@@ -134,12 +134,13 @@ function doGet(e) {
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return jsonOut_({ ok: false, error: 'bad_request' }); }
-  var q = readTab_('Questions').filter(function (r) { return r.id === body.questionId; })[0];
+  if (!body || typeof body !== 'object') return jsonOut_({ ok: false, error: 'bad_request' });
+  var q = readTab_('Questions').filter(function (r) { return String(r.id) === String(body && body.questionId); })[0];
   if (!q) return jsonOut_({ ok: false, error: 'unknown_question' });
   var v = validateVote(q, photosFor_(readTab_('Photos'), q.id), body.answer);
   if (!v.ok) return jsonOut_(v);
   var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  try { lock.waitLock(30000); } catch (err) { return jsonOut_({ ok: false, error: 'busy' }); }
   try {
     ss_().getSheetByName('Votes').appendRow([new Date(), q.id, v.answer]);
   } finally {
@@ -159,6 +160,7 @@ function setup() {
   Object.keys(TABS).forEach(function (name) {
     if (ss_().getSheetByName(name)) return;
     var sh = ss_().insertSheet(name);
+    if (name === 'Votes') sh.getRange('C:C').setNumberFormat('@'); // keep answers like 1/2 or 007 as text
     sh.appendRow(TABS[name]);
     (samples[name] || []).forEach(function (r) { sh.appendRow(r); });
   });

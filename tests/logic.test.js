@@ -37,4 +37,10 @@ check('validateVote photo rejects unknown id', () => eq(validateVote(pq, photos,
 check('validateVote photo accepts known id', () => eq(validateVote(pq, photos, 'p1'), { ok: true, answer: 'p1' }));
 check('validateVote text accepts free answer after switch', () => eq(validateVote(q, [], 'Novo nome'), { ok: true, answer: 'Novo nome' }));
 check('validateVote text rejects empty', () => eq(validateVote(q, [], '  ').ok, false));
+check('validateVote photo accepts numeric sheet id given as string', () => eq(validateVote(pq, [{ id: 1, label: 'A', url: 'x' }], '1').ok, true));
+check('tally survives prototype-named answers', () => {
+  const t = tally(['constructor', 'Constructor', 'toString', '__proto__', 'hasOwnProperty']);
+  eq(t.reduce((n, g) => n + g.count, 0), 5);
+  eq(t[0].count, 2);
+});
 process.exit(failed ? 1 : 0);
