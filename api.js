@@ -1,0 +1,64 @@
+import { API_URL } from './config.js';
+
+// ---- in-memory mock, used only when API_URL is empty ----
+const svg = (c) => 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/></svg>`);
+const mock = {
+  votes: { q1: [], q2: [], q3: [], q4: [] },
+  pin: '1234',
+  qs: [
+    { id: 'q1', text: 'Quem é a pessoa mais engraçada?', type: 'text' },
+    { id: 'q2', text: 'Qual foi o melhor momento do ano?', type: 'text' },
+    { id: 'q3', text: 'Quem merece o prémio de melhor amigo?', type: 'text' },
+    { id: 'q4', text: 'Qual é a melhor foto do ano?', type: 'photo' },
+  ],
+  photos: [{ id: 'p1', label: 'Foto 1', url: svg('#ff4d8d') }, { id: 'p2', label: 'Foto 2', url: svg('#7c4dff') }, { id: 'p3', label: 'Foto 3', url: svg('#00c2a8') }],
+};
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function mockTally(a) {
+  const g = {};
+  a.forEach((x) => { const k = norm(x); (g[k] ||= { label: x, count: 0 }).count++; });
+  return Object.values(g).sort((x, y) => y.count - x.count);
+}
+const mockApi = {
+  async state() {
+    return { questions: mock.qs.map((q) => {
+      const a = mock.votes[q.id];
+      if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
+      if (a.length >= 5) return { ...q, mode: 'choice', options: mockTally(a).slice(0, 5).map((g) => ({ id: norm(g.label), label: g.label })) };
+      return { ...q, mode: 'free', options: [] };
+    }) };
+  },
+  async vote(questionId, answer) {
+    const q = mock.qs.find((x) => x.id === questionId);
+    const t = String(answer).trim();
+    if (q.type !== 'photo' && (!t || t.length > 40)) return { ok: false, error: 'invalid_answer' };
+    mock.votes[questionId].push(t);
+    window.__mockVotes = mock.votes; // for manual checks in the console
+    return { ok: true };
+  },
+};
+
+// ---- real API ----
+export async function getState() {
+  if (!API_URL) return mockApi.state();
+  const r = await fetch(API_URL + '?action=state');
+  return r.json();
+}
+
+export async function sendVote(questionId, answer) {
+  if (!API_URL) return mockApi.vote(questionId, answer);
+  // text/plain keeps the request "simple" so the browser skips a CORS preflight Apps Script cannot answer
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ questionId, answer }) });
+  return r.json();
+}
+
+export async function getResults(pin) {
+  if (!API_URL) {
+    if (pin !== mock.pin) return { ok: false, error: 'pin' };
+    return { questions: mock.qs.map((q) => ({ id: q.id, text: q.text, total: mock.votes[q.id].length,
+      groups: mockTally(mock.votes[q.id]).map((g) => ({ label: g.label, count: g.count })) })) };
+  }
+  const r = await fetch(API_URL + '?action=results&pin=' + encodeURIComponent(pin));
+  return r.json();
+}
