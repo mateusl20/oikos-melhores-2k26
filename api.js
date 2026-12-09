@@ -22,18 +22,18 @@ function mockTally(a) {
 }
 const mockApi = {
   async state() {
+    const total = Object.values(mock.votes).reduce((n, v) => n + v.length, 0);
     return { questions: mock.qs.map((q) => {
       const a = mock.votes[q.id];
       if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
-      if (a.length >= 5) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)) };
+      if (total >= 8 && a.length) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)) };
       return { ...q, mode: 'free', options: [] };
     }) };
   },
-  async vote(questionId, answer) {
-    const q = mock.qs.find((x) => x.id === questionId);
-    const t = String(answer).trim();
-    if (q.type !== 'photo' && (!t || t.length > 40)) return { ok: false, error: 'invalid_answer' };
-    mock.votes[questionId].push(t);
+  async votes(items) {
+    const bad = items.some((it) => { const q = mock.qs.find((x) => x.id === it.questionId); return !q || (q.type !== 'photo' && (!String(it.answer).trim() || String(it.answer).length > 40)); });
+    if (bad) return { ok: false, error: 'invalid_answer' };
+    items.forEach((it) => mock.votes[it.questionId].push(String(it.answer).trim()));
     window.__mockVotes = mock.votes; // for manual checks in the console
     return { ok: true };
   },
@@ -46,10 +46,10 @@ export async function getState() {
   return r.json();
 }
 
-export async function sendVote(questionId, answer) {
-  if (!API_URL) return mockApi.vote(questionId, answer);
+export async function sendVotes(votes) {
+  if (!API_URL) return mockApi.votes(votes);
   // text/plain keeps the request "simple" so the browser skips a CORS preflight Apps Script cannot answer
-  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ questionId, answer }) });
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ votes }) });
   return r.json();
 }
 

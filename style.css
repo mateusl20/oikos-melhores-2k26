@@ -54,14 +54,9 @@ input[type=text]:focus { border-color: var(--accent); }
 .err { color: #ff8aa8; min-height: 1.4em; margin: 0; }
 .ok { font-size: 64px; text-align: center; animation: pop .25s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes pop { from { transform: scale(0); } }
-/* sending: keep the tapped button at full strength and show a spinner in its centre */
-.loading { position: relative; color: transparent !important; opacity: 1 !important; }
-.loading span { color: transparent; }
-.loading img { opacity: .35; }
-.loading::after {
-  content: ""; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
-  border: 3px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite;
-}
+/* shown while the whole ballot is being sent */
+.spinner { width: 64px; height: 64px; margin: 0 auto; border: 6px solid rgba(255, 255, 255, .2); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, .screen, .ok { animation: none !important; transition: none !important; }
-  .loading::after { animation: spin 1.6s linear infinite !important; } /* keep the spinner, only slower */ }
+  .spinner { animation: spin 1.6s linear infinite !important; } /* keep the spinner, only slower */ }

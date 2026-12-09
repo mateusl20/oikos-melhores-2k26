@@ -35,12 +35,14 @@ function tally(answers) {
   });
 }
 
+// cfg = {threshold, total}: total is the number of votes cast so far across ALL questions.
+// A text question becomes multiple choice once total >= threshold and it has at least one answer to list.
 function buildQuestionState(question, answers, photos, cfg) {
   var s = { id: question.id, text: question.text, type: question.type, mode: 'free', options: [] };
   if (question.type === 'photo') {
     s.mode = 'choice';
     s.options = photos;
-  } else if (answers.length >= cfg.threshold) {
+  } else if (cfg.total >= cfg.threshold && answers.length > 0) {
     s.mode = 'choice';
     // Every distinct person, once, alphabetical (accent-aware) so voters find their name fast.
     s.options = tally(answers).map(function (g) { return { id: g.key, label: g.label }; })
@@ -49,6 +51,23 @@ function buildQuestionState(question, answers, photos, cfg) {
       });
   }
   return s;
+}
+
+// One voter's whole ballot: [{questionId, answer}, ...]. All-or-nothing: the first bad item
+// returns {ok:false, error, index} and nothing is stored. Returns rows ready for the Votes tab.
+function validateVotes(questions, photos, items) {
+  if (!Array.isArray(items) || items.length === 0 || items.length > 20) return { ok: false, error: 'bad_request' };
+  var rows = [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    var q = it && questions.filter(function (r) { return String(r.id) === String(it.questionId); })[0];
+    if (!q) return { ok: false, error: 'unknown_question', index: i };
+    var qPhotos = photos.filter(function (p) { return String(p.questionId) === String(q.id); });
+    var v = validateVote(q, qPhotos, it.answer);
+    if (!v.ok) return { ok: false, error: v.error, index: i };
+    rows.push([String(q.id), v.answer]);
+  }
+  return { ok: true, rows: rows };
 }
 
 function validateVote(question, photos, rawAnswer) {
@@ -97,7 +116,7 @@ function jsonOut_(obj) {
 }
 
 function config_() {
-  var c = { threshold: 50 };
+  var c = { threshold: 50, total: 0 };
   cachedTab_('Config').forEach(function (r) {
     var n = Number(r.value);
     if (r.key === 'threshold' && n > 0) c.threshold = n;
@@ -130,6 +149,7 @@ function doGet(e) {
     var photos = cachedTab_('Photos');
     var by = answersByQuestion_();
     var cfg = config_();
+    cfg.total = Object.keys(by).reduce(function (n, k) { return n + by[k].length; }, 0);
     var out = JSON.stringify({ questions: cachedTab_('Questions').map(function (q) {
       return buildQuestionState(q, by[q.id] || [], photosFor_(photos, q.id), cfg);
     }) });
@@ -155,18 +175,20 @@ function doGet(e) {
   return jsonOut_({ ok: false, error: 'bad_request' });
 }
 
+// Body: {votes: [{questionId, answer}, ...]} sent as text/plain. One voter's whole ballot in one request.
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return jsonOut_({ ok: false, error: 'bad_request' }); }
   if (!body || typeof body !== 'object') return jsonOut_({ ok: false, error: 'bad_request' });
-  var q = cachedTab_('Questions').filter(function (r) { return String(r.id) === String(body && body.questionId); })[0];
-  if (!q) return jsonOut_({ ok: false, error: 'unknown_question' });
-  var v = validateVote(q, photosFor_(cachedTab_('Photos'), q.id), body.answer);
+  var v = validateVotes(cachedTab_('Questions'), cachedTab_('Photos'), body.votes);
   if (!v.ok) return jsonOut_(v);
+  var now = new Date();
+  var rows = v.rows.map(function (r) { return [now, r[0], r[1]]; });
   var lock = LockService.getScriptLock();
   try { lock.waitLock(30000); } catch (err) { return jsonOut_({ ok: false, error: 'busy' }); }
   try {
-    ss_().getSheetByName('Votes').appendRow([new Date(), q.id, v.answer]);
+    var sh = ss_().getSheetByName('Votes');
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
   } finally {
     lock.releaseLock();
   }
