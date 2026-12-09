@@ -58,10 +58,11 @@ function question(q, i, total) {
   const controls = () => s.querySelectorAll('button, input');
   let sending = false;
 
-  async function submit(answer) {
+  async function submit(answer, btn) {
     if (sending) return; // one tap = one vote
     sending = true;
     controls().forEach((c) => { c.disabled = true; });
+    btn.classList.add('loading');
     err.textContent = '';
     let res;
     try { res = await sendVote(q.id, answer); } catch { res = { ok: false }; }
@@ -69,6 +70,7 @@ function question(q, i, total) {
       show(el('<section class="screen"><div class="ok">✅</div></section>'));
       setTimeout(() => run(i + 1), 325);
     } else {
+      btn.classList.remove('loading');
       err.textContent = ERRORS[res.error] || NET_ERROR;
       sending = false;
       controls().forEach((c) => { c.disabled = false; }); // typed text is kept
@@ -77,10 +79,11 @@ function question(q, i, total) {
 
   if (isFree) {
     const input = s.querySelector('#ans');
-    s.querySelector('#send').onclick = () => submit(input.value);
-    input.onkeydown = (e) => { if (e.key === 'Enter') submit(input.value); };
+    const send = s.querySelector('#send');
+    send.onclick = () => submit(input.value, send);
+    input.onkeydown = (e) => { if (e.key === 'Enter') submit(input.value, send); };
   } else {
-    s.querySelectorAll('.opt').forEach((b) => { b.onclick = () => submit(b.dataset.a); });
+    s.querySelectorAll('.opt').forEach((b) => { b.onclick = () => submit(b.dataset.a, b); });
   }
   show(s);
 }
