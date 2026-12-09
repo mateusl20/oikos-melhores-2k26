@@ -28,7 +28,7 @@ const names = ['João', 'joao', 'JOÃO', 'Ana', 'ana ', 'Maria'];
   const lt = state.questions.find((x) => x.id === 'load-test');
   const labels = lt.options.map((o) => o.label);
   check('question switched to choice at 50 votes', lt.mode === 'choice' && labels.length > 0, JSON.stringify(lt));
-  check('options are one per person, alphabetical', labels.length === 3 && labels.join() === [...labels].sort((a, b) => a.localeCompare(b, 'pt')).join(), labels.join());
+  check('options are one per person, alphabetical', labels.length === 3 && labels.join() === 'Ana,João,Maria', labels.join());
   const bad = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ questionId: 'load-test', answer: '   ' }) }).then((r) => r.json());
   check('empty answer is rejected', bad.ok === false);
   process.exit(failed ? 1 : 0);

@@ -44,7 +44,9 @@ function buildQuestionState(question, answers, photos, cfg) {
     s.mode = 'choice';
     // Every distinct person, once, alphabetical (accent-aware) so voters find their name fast.
     s.options = tally(answers).map(function (g) { return { id: g.key, label: g.label }; })
-      .sort(function (a, b) { return a.label.localeCompare(b.label, 'pt'); });
+      .sort(function (a, b) { // by id (accent-stripped, lowercase): no reliance on localeCompare
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      });
   }
   return s;
 }

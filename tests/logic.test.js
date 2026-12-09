@@ -45,4 +45,12 @@ check('tally survives prototype-named answers', () => {
   eq(t.reduce((n, g) => n + g.count, 0), 5);
   eq(t[0].count, 2);
 });
+check('options stay alphabetical even where localeCompare is unavailable', () => {
+  // Apps Script's runtime may not honour localeCompare; simulate an engine where it ignores order.
+  const c2 = vm.createContext({});
+  vm.runInContext('String.prototype.localeCompare = function () { return 0; };', c2);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), c2);
+  const o = c2.buildQuestionState({ id: 'q', text: 't', type: 'text' }, ['Zé', 'Zé', 'Bruno', 'Ana', 'Álvaro'], [], { threshold: 5 }).options;
+  eq(o.map(x => x.label), ['Álvaro', 'Ana', 'Bruno', 'Zé']);
+});
 process.exit(failed ? 1 : 0);
