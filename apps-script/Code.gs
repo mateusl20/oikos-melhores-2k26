@@ -189,6 +189,7 @@ function doPost(e) {
   try {
     var sh = ss_().getSheetByName('Votes');
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
+    SpreadsheetApp.flush(); // commit before the next voter takes the lock, or it may see a stale last row and overwrite ours
   } finally {
     lock.releaseLock();
   }
