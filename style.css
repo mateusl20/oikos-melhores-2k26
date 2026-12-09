@@ -51,6 +51,6 @@ input[type=text]:focus { border-color: var(--accent); }
 .opt span { display: block; padding: 12px; }
 .opt.text { padding: 0 18px; }
 .err { color: #ff8aa8; min-height: 1.4em; margin: 0; }
-.ok { font-size: 64px; text-align: center; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.ok { font-size: 64px; text-align: center; animation: pop .25s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes pop { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { *, .screen, .ok { animation: none !important; transition: none !important; } }

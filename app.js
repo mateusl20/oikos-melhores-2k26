@@ -67,7 +67,7 @@ function question(q, i, total) {
     try { res = await sendVote(q.id, answer); } catch { res = { ok: false }; }
     if (res.ok) {
       show(el('<section class="screen"><div class="ok">✅</div></section>'));
-      setTimeout(() => run(i + 1), 650);
+      setTimeout(() => run(i + 1), 325);
     } else {
       err.textContent = ERRORS[res.error] || NET_ERROR;
       sending = false;
