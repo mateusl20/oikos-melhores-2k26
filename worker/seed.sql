@@ -7,7 +7,7 @@ INSERT INTO questions (id, text, hint, type, position) VALUES
   ('n2', 'Quem foi o jovem mais disponível para servir?', 'Quem mais te inspirou com o seu serviço a Deus este ano?', 'text', 2),
   ('n3', 'Quem foi o jovem mais competitivo?', 'Quem leva cada jogo, quebra-gelo e dinâmica mesmo a sério?', 'text', 3),
   ('n4', 'Quem está mais natalício hoje?', 'Olha à tua volta: quem está mais vestido a rigor para a nossa festa de Natal?', 'text', 4),
-  ('n5', 'Qual foi o melhor personagem do desfile do retiro?', 'Agora queremos que escolham! Desliza pelas fotos e escolhe a tua favorita.', 'photo', 5);
+  ('n5', 'Qual foi o melhor personagem do desfile do retiro?', 'Agora é a tua vez de escolher! Desliza pelas fotos e escolhe a tua favorita.', 'photo', 5);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p1', 'Foto 1', 'img/01.jpg', 1);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p2', 'Foto 2', 'img/02.jpg', 2);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p3', 'Foto 3', 'img/03.jpg', 3);

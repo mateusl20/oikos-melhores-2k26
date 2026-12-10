@@ -9,7 +9,7 @@ const mock = {
     { id: 'n2', text: 'Quem foi o jovem mais disponível para servir?', hint: 'Quem mais te inspirou com o seu serviço a Deus este ano?', type: 'text' },
     { id: 'n3', text: 'Quem foi o jovem mais competitivo?', hint: 'Quem leva cada jogo, quebra-gelo e dinâmica mesmo a sério?', type: 'text' },
     { id: 'n4', text: 'Quem está mais natalício hoje?', hint: 'Olha à tua volta: quem está mais vestido a rigor para a nossa festa de Natal?', type: 'text' },
-    { id: 'n5', text: 'Qual foi o melhor personagem do desfile do retiro?', hint: 'Agora queremos que escolham! Desliza pelas fotos e escolhe a tua favorita.', type: 'photo' },
+    { id: 'n5', text: 'Qual foi o melhor personagem do desfile do retiro?', hint: 'Agora é a tua vez de escolher! Desliza pelas fotos e escolhe a tua favorita.', type: 'photo' },
   ],
   photos: Array.from({ length: 21 }, (_, i) => ({ id: 'p' + (i + 1), label: 'Foto ' + (i + 1), url: `img/${String(i + 1).padStart(2, '0')}.jpg` })),
 };
