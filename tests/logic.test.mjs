@@ -27,6 +27,7 @@ check('label still follows the most frequent form when it is not a tie', () => e
 const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 50, total: 0 };
 const many = n => Array.from({ length: n }, (_, i) => 'n' + (i % 8));
 check('buildQuestionState total 49 is free', () => { const s = buildQuestionState(q, many(10), [], { threshold: 50, total: 49 }); eq(s.mode, 'free'); eq(s.options, []); });
+check('buildQuestionState passes the hint through', () => eq(buildQuestionState({ ...q, hint: 'Dica' }, [], [], cfg).hint, 'Dica'));
 check('buildQuestionState total 50 is choice', () => eq(buildQuestionState(q, many(10), [], { threshold: 50, total: 50 }).mode, 'choice'));
 check('choice with no answers yet stays free (nothing to list)', () => eq(buildQuestionState(q, [], [], { threshold: 50, total: 80 }).mode, 'free'));
 check('choice offers every distinct answer, not just a top few', () => eq(buildQuestionState(q, many(50), [], { threshold: 50, total: 50 }).options.length, 8));

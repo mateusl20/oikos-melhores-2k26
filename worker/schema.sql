@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS questions (
-  id TEXT PRIMARY KEY, text TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('text', 'photo')), position INTEGER NOT NULL);
+  id TEXT PRIMARY KEY, text TEXT NOT NULL, hint TEXT NOT NULL DEFAULT '', type TEXT NOT NULL CHECK (type IN ('text', 'photo')), position INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS photos (
   question_id TEXT NOT NULL, id TEXT NOT NULL, label TEXT NOT NULL, url TEXT NOT NULL, position INTEGER NOT NULL,
   PRIMARY KEY (question_id, id));

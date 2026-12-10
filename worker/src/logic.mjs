@@ -40,7 +40,7 @@ export function tally(answers) {
 // cfg = {threshold, total}: total is the number of votes cast so far across ALL questions.
 // A text question becomes multiple choice once total >= threshold and it has at least one answer to list.
 export function buildQuestionState(question, answers, photos, cfg) {
-  var s = { id: question.id, text: question.text, type: question.type, mode: 'free', options: [] };
+  var s = { id: question.id, text: question.text, hint: question.hint || '', type: question.type, mode: 'free', options: [] };
   if (question.type === 'photo') {
     s.mode = 'choice';
     s.options = photos;

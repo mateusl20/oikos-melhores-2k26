@@ -9,13 +9,13 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 const content = (db) => db.batch([
-  db.prepare('SELECT id, text, type FROM questions ORDER BY position'),
+  db.prepare('SELECT id, text, hint, type FROM questions ORDER BY position'),
   db.prepare('SELECT question_id AS questionId, id, label, url FROM photos ORDER BY position'),
 ]);
 
 async function load(db) {
   const [q, p, c, v] = await db.batch([
-    db.prepare('SELECT id, text, type FROM questions ORDER BY position'),
+    db.prepare('SELECT id, text, hint, type FROM questions ORDER BY position'),
     db.prepare('SELECT question_id AS questionId, id, label, url FROM photos ORDER BY position'),
     db.prepare('SELECT key, value FROM config'),
     db.prepare('SELECT question_id AS questionId, answer FROM votes'),
