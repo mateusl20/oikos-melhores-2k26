@@ -8,7 +8,7 @@ const mock = {
     { id: 'n1', text: 'Quem foi o jovem mais acolhedor?', hint: 'Quem te fez sentir logo em casa?', type: 'text' },
     { id: 'n2', text: 'Quem foi o jovem mais disponível para servir?', hint: 'Quem mais te inspirou com o seu serviço a Deus?', type: 'text' },
     { id: 'n3', text: 'Quem foi o jovem mais competitivo?', hint: 'Quem leva cada jogo e cada desafio mesmo a sério?', type: 'text' },
-    { id: 'n4', text: 'Quem foi o jovem mais natalino?', hint: 'Quem tem mais espírito de Natal?', type: 'text' },
+    { id: 'n4', text: 'Olha à tua volta: quem está mais natalino?', hint: 'Quem está mais vestido a rigor para o Natal hoje?', type: 'text' },
     { id: 'n5', text: 'Qual foi o melhor personagem do desfile do retiro?', hint: 'Desliza pelas fotos e escolhe a tua favorita.', type: 'photo' },
   ],
   photos: Array.from({ length: 21 }, (_, i) => ({ id: 'p' + (i + 1), label: 'Foto ' + (i + 1), url: `img/${String(i + 1).padStart(2, '0')}.jpg` })),
@@ -21,11 +21,10 @@ function mockTally(a) {
 }
 const mockApi = {
   async state() {
-    const total = Object.values(mock.votes).reduce((n, v) => n + v.length, 0);
     return { questions: mock.qs.map((q) => {
       const a = mock.votes[q.id];
       if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
-      if (total >= 8 && a.length) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)) };
+      if (a.length >= 8) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)) };
       return { ...q, mode: 'free', options: [] };
     }) };
   },

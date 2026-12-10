@@ -18,14 +18,15 @@ function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function intro() {
   const s = el(`<section class="screen hero"><div class="trophy" aria-hidden="true">🏆</div>
     <div class="brand">BEM-VINDO AOS</div><h1>${esc(THEME_TITLE)}</h1><div class="badge">${esc(GROUP)}</div>
-    <p>Vota nos teus favoritos do ano. Demora 1 minuto.</p><button class="btn" id="go">Começar</button></section>`);
+    <p>Chegou a hora de premiar quem se destacou ao longo do ano todo.</p><button class="btn" id="go">Começar</button></section>`);
   s.querySelector('#go').onclick = start;
   show(s);
 }
 
 function outro() {
   const s = el(`<section class="screen"><div class="ok">🏆</div><h1>Obrigado!</h1>
-    <p>Os resultados vão ser anunciados em breve.</p><button class="btn ghost" id="again">Votar outra vez</button></section>`);
+    <p>Podes votar outra vez quantas vezes quiseres. Só não vale votar em ti mesmo 😏</p>
+    <p>Os resultados vão ser anunciados em breve.</p><button class="btn" id="again">Votar outra vez</button></section>`);
   s.querySelector('#again').onclick = start;
   show(s);
 }
@@ -58,8 +59,8 @@ function ask(questions, i, ballot) {
   const take = (answer) => {
     if (taken) return;
     taken = true;
-    show(el('<section class="screen"><div class="ok">✅</div></section>')); // quick confirmation, the real send happens after the last question
-    setTimeout(() => ask(questions, i + 1, [...ballot, { questionId: q.id, answer }]), 325);
+    show(el('<section class="screen tick"><div class="ok">✅</div></section>')); // quick confirmation, the real send happens after the last question
+    setTimeout(() => ask(questions, i + 1, [...ballot, { questionId: q.id, answer }]), 500);
   };
 
   if (free) {

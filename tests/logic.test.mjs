@@ -24,15 +24,16 @@ check('label tie prefers the properly capitalised form over ALL CAPS and all low
   eq(tally(['retiro de páscoa', 'RETIRO DE PÁSCOA', 'Retiro de Páscoa'])[0].label, 'Retiro de Páscoa');
 });
 check('label still follows the most frequent form when it is not a tie', () => eq(tally(['ines', 'ines', 'Inês'])[0].label, 'ines'));
-const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 50, total: 0 };
+const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 30 };
 const many = n => Array.from({ length: n }, (_, i) => 'n' + (i % 8));
-check('buildQuestionState total 49 is free', () => { const s = buildQuestionState(q, many(10), [], { threshold: 50, total: 49 }); eq(s.mode, 'free'); eq(s.options, []); });
+check('buildQuestionState 29 answers is free', () => { const s = buildQuestionState(q, many(29), [], cfg); eq(s.mode, 'free'); eq(s.options, []); });
 check('buildQuestionState passes the hint through', () => eq(buildQuestionState({ ...q, hint: 'Dica' }, [], [], cfg).hint, 'Dica'));
-check('buildQuestionState total 50 is choice', () => eq(buildQuestionState(q, many(10), [], { threshold: 50, total: 50 }).mode, 'choice'));
-check('choice with no answers yet stays free (nothing to list)', () => eq(buildQuestionState(q, [], [], { threshold: 50, total: 80 }).mode, 'free'));
-check('choice offers every distinct answer, not just a top few', () => eq(buildQuestionState(q, many(50), [], { threshold: 50, total: 50 }).options.length, 8));
+check('buildQuestionState 30 answers is choice', () => eq(buildQuestionState(q, many(30), [], cfg).mode, 'choice'));
+check('votes on OTHER questions do not count towards the threshold', () => eq(buildQuestionState(q, many(10), [], cfg).mode, 'free'));
+check('choice with no answers yet stays free (nothing to list)', () => eq(buildQuestionState(q, [], [], { threshold: 0 }).mode, 'free'));
+check('choice offers every distinct answer, not just a top few', () => eq(buildQuestionState(q, many(50), [], cfg).options.length, 8));
 check('choice options are alphabetical, accent-aware, one per person', () =>
-  eq(buildQuestionState(q, ['Zé', 'Bruno', 'Ana', 'ana', 'Álvaro'], [], { threshold: 5, total: 5 }).options.map(o => o.label), ['Álvaro', 'Ana', 'Bruno', 'Zé']));
+  eq(buildQuestionState(q, ['Zé', 'Bruno', 'Ana', 'ana', 'Álvaro'], [], { threshold: 5 }).options.map(o => o.label), ['Álvaro', 'Ana', 'Bruno', 'Zé']));
 const photos = [{ id: 'p1', label: 'A', url: 'img/a.jpg' }, { id: 'p2', label: 'B', url: 'img/b.jpg' }];
 const pq = { id: 'q4', text: 'Foto?', type: 'photo' };
 check('photo question is choice with 0 votes', () => { const s = buildQuestionState(pq, [], photos, cfg); eq(s.mode, 'choice'); eq(s.options, photos); });
