@@ -7,4 +7,4 @@ CREATE TABLE IF NOT EXISTS votes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL DEFAULT (datetime('now')), question_id TEXT NOT NULL, answer TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS votes_question ON votes (question_id);
 CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-INSERT OR IGNORE INTO config (key, value) VALUES ('threshold', '50');
+INSERT OR IGNORE INTO config (key, value) VALUES ('threshold', '30');

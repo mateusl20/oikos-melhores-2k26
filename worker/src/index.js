@@ -28,14 +28,13 @@ async function load(db) {
     if (!by.has(r.questionId)) by.set(r.questionId, []);
     by.get(r.questionId).push(a);
   }
-  return { questions: q.results, photos: p.results, cfg, by, total: v.results.length };
+  return { questions: q.results, photos: p.results, cfg, by };
 }
 
 const photosFor = (photos, qid) => photos.filter((x) => x.questionId === qid).map(({ id, label, url }) => ({ id, label, url }));
 
 async function state(db) {
-  const { questions, photos, cfg, by, total } = await load(db);
-  cfg.total = total;
+  const { questions, photos, cfg, by } = await load(db);
   return json({ questions: questions.map((q) => buildQuestionState(q, by.get(q.id) || [], photosFor(photos, q.id), cfg)) });
 }
 

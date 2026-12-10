@@ -37,14 +37,13 @@ export function tally(answers) {
   });
 }
 
-// cfg = {threshold, total}: total is the number of votes cast so far across ALL questions.
-// A text question becomes multiple choice once total >= threshold and it has at least one answer to list.
+// cfg = {threshold}. A text question becomes multiple choice once IT has at least `threshold` answers.
 export function buildQuestionState(question, answers, photos, cfg) {
   var s = { id: question.id, text: question.text, hint: question.hint || '', type: question.type, mode: 'free', options: [] };
   if (question.type === 'photo') {
     s.mode = 'choice';
     s.options = photos;
-  } else if (cfg.total >= cfg.threshold && answers.length > 0) {
+  } else if (answers.length > 0 && answers.length >= cfg.threshold) {
     s.mode = 'choice';
     // Every distinct person, once, alphabetical (accent-aware) so voters find their name fast.
     s.options = tally(answers).map(function (g) { return { id: g.key, label: g.label }; })
