@@ -3,11 +3,11 @@
 DELETE FROM photos WHERE question_id IN ('q4', 'n5');
 DELETE FROM questions WHERE id IN ('q1', 'q2', 'q3', 'q4', 'n1', 'n2', 'n3', 'n4', 'n5');
 INSERT INTO questions (id, text, hint, type, position) VALUES
-  ('n1', 'Quem foi o jovem mais acolhedor?', 'Quem te fez sentir logo em casa?', 'text', 1),
-  ('n2', 'Quem foi o jovem mais disponível para servir?', 'Quem mais te inspirou com o seu serviço a Deus?', 'text', 2),
-  ('n3', 'Quem foi o jovem mais competitivo?', 'Quem leva cada jogo e cada desafio mesmo a sério?', 'text', 3),
-  ('n4', 'Olha à tua volta: quem está mais natalino?', 'Quem está mais vestido a rigor para o Natal hoje?', 'text', 4),
-  ('n5', 'Qual foi o melhor personagem do desfile do retiro?', 'Desliza pelas fotos e escolhe a tua favorita.', 'photo', 5);
+  ('n1', 'Quem foi o jovem mais acolhedor?', 'Quem se esforça para que todos se sintam em casa?', 'text', 1),
+  ('n2', 'Quem foi o jovem mais disponível para servir?', 'Quem mais te inspirou com o seu serviço a Deus este ano?', 'text', 2),
+  ('n3', 'Quem foi o jovem mais competitivo?', 'Quem leva cada jogo, quebra-gelo e dinâmica mesmo a sério?', 'text', 3),
+  ('n4', 'Quem está mais natalino hoje?', 'Olha à tua volta: quem está mais vestido a rigor para a nossa festa de Natal?', 'text', 4),
+  ('n5', 'Qual foi o melhor personagem do desfile do retiro?', 'Agora queremos que escolham! Desliza pelas fotos e escolhe a tua favorita.', 'photo', 5);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p1', 'Foto 1', 'img/01.jpg', 1);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p2', 'Foto 2', 'img/02.jpg', 2);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p3', 'Foto 3', 'img/03.jpg', 3);
