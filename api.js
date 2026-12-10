@@ -1,18 +1,17 @@
 import { API_URL } from './config.js';
 
 // ---- in-memory mock, used only when API_URL is empty ----
-const svg = (c) => 'data:image/svg+xml,' + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${c}"/></svg>`);
 const mock = {
-  votes: { q1: [], q2: [], q3: [], q4: [] },
+  votes: { n1: [], n2: [], n3: [], n4: [], n5: [] },
   pin: '1234',
   qs: [
-    { id: 'q1', text: 'Quem é a pessoa mais engraçada?', type: 'text' },
-    { id: 'q2', text: 'Qual foi o melhor momento do ano?', type: 'text' },
-    { id: 'q3', text: 'Quem merece o prémio de melhor amigo?', type: 'text' },
-    { id: 'q4', text: 'Qual é a melhor foto do ano?', type: 'photo' },
+    { id: 'n1', text: 'Quem foi o jovem mais acolhedor?', hint: 'Quem te fez sentir logo em casa?', type: 'text' },
+    { id: 'n2', text: 'Quem foi o jovem mais disponível para servir?', hint: 'Quem mais te inspirou com o seu serviço a Deus?', type: 'text' },
+    { id: 'n3', text: 'Quem foi o jovem mais competitivo?', hint: 'Quem leva cada jogo e cada desafio mesmo a sério?', type: 'text' },
+    { id: 'n4', text: 'Quem foi o jovem mais natalino?', hint: 'Quem tem mais espírito de Natal?', type: 'text' },
+    { id: 'n5', text: 'Qual foi o melhor personagem do desfile do retiro?', hint: 'Desliza pelas fotos e escolhe a tua favorita.', type: 'photo' },
   ],
-  photos: [{ id: 'p1', label: 'Foto 1', url: svg('#ff4d8d') }, { id: 'p2', label: 'Foto 2', url: svg('#7c4dff') }, { id: 'p3', label: 'Foto 3', url: svg('#00c2a8') }],
+  photos: Array.from({ length: 21 }, (_, i) => ({ id: 'p' + (i + 1), label: 'Foto ' + (i + 1), url: `img/${String(i + 1).padStart(2, '0')}.jpg` })),
 };
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function mockTally(a) {

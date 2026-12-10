@@ -16,14 +16,15 @@ function show(node) { stage.replaceChildren(node); }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 function intro() {
-  const s = el(`<section class="screen"><div class="brand">${esc(GROUP)}</div><h1>${esc(THEME_TITLE)}</h1>
-    <p>Vota nas categorias do ano. Demora 1 minuto.</p><button class="btn" id="go">Começar</button></section>`);
+  const s = el(`<section class="screen hero"><div class="trophy" aria-hidden="true">🏆</div>
+    <div class="brand">BEM-VINDO AOS</div><h1>${esc(THEME_TITLE)}</h1><div class="badge">${esc(GROUP)}</div>
+    <p>Vota nos teus favoritos do ano. Demora 1 minuto.</p><button class="btn" id="go">Começar</button></section>`);
   s.querySelector('#go').onclick = start;
   show(s);
 }
 
 function outro() {
-  const s = el(`<section class="screen"><div class="ok">🎉</div><h1>Obrigado!</h1>
+  const s = el(`<section class="screen"><div class="ok">🏆</div><h1>Obrigado!</h1>
     <p>Os resultados vão ser anunciados em breve.</p><button class="btn ghost" id="again">Votar outra vez</button></section>`);
   s.querySelector('#again').onclick = start;
   show(s);
@@ -41,19 +42,24 @@ function ask(questions, i, ballot) {
   const q = questions[i];
   const photos = q.type === 'photo';
   const free = q.mode === 'free';
+  const last = i + 1 === questions.length;
   const body = free
     ? `<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="Escreve aqui…" aria-label="Resposta">
-       <button class="btn" id="next">${i + 1 === questions.length ? 'Enviar' : 'Seguinte'}</button>`
-    : `<div class="options ${photos ? 'photos' : ''}">${q.options.map((o) => photos
-        ? `<button class="opt" data-a="${esc(o.id)}"><img src="${esc(o.url)}" alt="${esc(o.label)}"><span>${esc(o.label)}</span></button>`
-        : `<button class="opt text" data-a="${esc(o.label)}">${esc(o.label)}</button>`).join('')}
-       ${photos ? '' : '<button class="opt text other" id="other">Outro…</button>'}</div>`;
-  const s = el(`<section class="screen"><div class="progress">${i + 1} / ${questions.length}</div><h2>${esc(q.text)}</h2>${body}<p class="err" id="err"></p></section>`);
+       <button class="btn" id="next">${last ? 'Enviar' : 'Seguinte'}</button>`
+    : photos
+      ? `<div class="carousel">${q.options.map((o, n) => `<img src="${esc(o.url)}" alt="${esc(o.label)}" ${n ? 'loading="lazy"' : ''}>`).join('')}</div>
+         <div class="count" id="count">1 / ${q.options.length}</div>
+         <button class="btn" id="pick">${last ? 'Escolher e enviar' : 'Escolher esta foto'}</button>`
+      : `<div class="options">${q.options.map((o) => `<button class="opt text" data-a="${esc(o.label)}">${esc(o.label)}</button>`).join('')}
+         <button class="opt text other" id="other">Outro…</button></div>`;
+  const s = el(`<section class="screen"><div class="progress">🏆 ${i + 1} / ${questions.length}</div><h2>${esc(q.text)}</h2>
+    ${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ''}${body}<p class="err" id="err"></p></section>`);
   let taken = false; // a double tap must not add the answer twice
   const take = (answer) => {
     if (taken) return;
     taken = true;
-    ask(questions, i + 1, [...ballot, { questionId: q.id, answer }]);
+    show(el('<section class="screen"><div class="ok">✅</div></section>')); // quick confirmation, the real send happens after the last question
+    setTimeout(() => ask(questions, i + 1, [...ballot, { questionId: q.id, answer }]), 325);
   };
 
   if (free) {
@@ -65,6 +71,12 @@ function ask(questions, i, ballot) {
     };
     s.querySelector('#next').onclick = go;
     input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  } else if (photos) {
+    const car = s.querySelector('.carousel');
+    const n = q.options.length;
+    const at = () => Math.round((car.scrollLeft / Math.max(1, car.scrollWidth - car.clientWidth)) * (n - 1));
+    car.onscroll = () => { s.querySelector('#count').textContent = `${at() + 1} / ${n}`; };
+    s.querySelector('#pick').onclick = () => take(q.options[at()].id);
   } else {
     s.querySelectorAll('.opt[data-a]').forEach((b) => { b.onclick = () => take(b.dataset.a); });
     const other = s.querySelector('#other'); // a name nobody has voted for yet: back to the text field
