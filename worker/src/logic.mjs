@@ -13,7 +13,7 @@ export function sanitizeAnswer(s) {
   return /^[=+\-@]/.test(t) ? "'" + t : t;
 }
 
-// Groups answers by normalizeKey. Label = most frequent raw form (ties: code-unit alphabetical).
+// Groups answers by normalizeKey. Label = most frequent raw form (ties: mixed case first, then code-unit alphabetical).
 // Sorted by count desc, then key asc.
 export function tally(answers) {
   var groups = Object.create(null); // plain {} breaks on answers like "constructor"
@@ -26,8 +26,10 @@ export function tally(answers) {
   });
   return Object.keys(groups).map(function (k) {
     var g = groups[k];
+    // Mixed case ("Inês") beats ALL CAPS and all lowercase when the counts tie.
+    var mixed = function (x) { return x !== x.toUpperCase() && x !== x.toLowerCase() ? 1 : 0; };
     var label = Object.keys(g.forms).sort(function (a, b) {
-      return g.forms[b] - g.forms[a] || (a < b ? -1 : a > b ? 1 : 0);
+      return g.forms[b] - g.forms[a] || mixed(b) - mixed(a) || (a < b ? -1 : a > b ? 1 : 0);
     })[0];
     return { key: k, label: label, count: g.count };
   }).sort(function (a, b) {

@@ -19,6 +19,11 @@ check('tally groups variants, label = most frequent raw form', () =>
 check('tally label tie goes to code-unit alphabetical', () => eq(tally(['joao', 'João'])[0].label, 'João'));
 check('tally tie order is by key', () => eq(tally(['b', 'a']).map(g => g.key), ['a', 'b']));
 
+check('label tie prefers the properly capitalised form over ALL CAPS and all lowercase', () => {
+  eq(tally(['INÊS', 'ines', 'Inês'])[0].label, 'Inês');
+  eq(tally(['retiro de páscoa', 'RETIRO DE PÁSCOA', 'Retiro de Páscoa'])[0].label, 'Retiro de Páscoa');
+});
+check('label still follows the most frequent form when it is not a tie', () => eq(tally(['ines', 'ines', 'Inês'])[0].label, 'ines'));
 const q = { id: 'q1', text: 'Quem?', type: 'text' }, cfg = { threshold: 50, total: 0 };
 const many = n => Array.from({ length: n }, (_, i) => 'n' + (i % 8));
 check('buildQuestionState total 49 is free', () => { const s = buildQuestionState(q, many(10), [], { threshold: 50, total: 49 }); eq(s.mode, 'free'); eq(s.options, []); });
