@@ -39,6 +39,7 @@ h2 { font-size: clamp(24px, 7vw, 32px); line-height: 1.2; margin: 0; }
 @keyframes fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
 .wait .trophy { animation: spinwait 2.4s ease-in-out infinite; }
 @keyframes spinwait { 0%, 40% { transform: rotate(0); } 60%, 100% { transform: rotate(180deg); } }
+.wait .trophy.still { animation: float 3s ease-in-out infinite; }
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -40px; font-style: normal; font-size: 28px; animation: fall 6s linear infinite; }
 .confetti i:nth-child(1) { left: 8%; animation-delay: 0s; } .confetti i:nth-child(2) { left: 26%; animation-delay: 1.4s; }

@@ -8,9 +8,10 @@ const CORS = {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-// The poll is closed until the owner starts it (config 'open' = '1'): a missing row means closed.
+// config 'open': '1' = voting, '2' = ended by the owner, anything else (or no row) = not started yet.
 const OPEN_SQL = "SELECT value FROM config WHERE key = 'open'";
 const isOpen = (rows) => rows.length > 0 && rows[0].value === '1';
+const isEnded = (rows) => rows.length > 0 && rows[0].value === '2';
 
 const content = (db) => db.batch([
   db.prepare('SELECT id, text, hint, type FROM questions ORDER BY position'),
@@ -39,7 +40,8 @@ async function load(db) {
 const photosFor = (photos, qid) => photos.filter((x) => x.questionId === qid).map(({ id, label, url }) => ({ id, label, url }));
 
 async function state(db) {
-  if (!isOpen((await db.prepare(OPEN_SQL).all()).results)) return json({ open: false, questions: [] }); // cheap: phones poll this while waiting
+  const o = (await db.prepare(OPEN_SQL).all()).results;
+  if (!isOpen(o)) return json({ open: false, ended: isEnded(o), questions: [] }); // cheap: phones poll this while waiting
   const { questions, photos, cfg, by } = await load(db);
   return json({ open: true, questions: questions.map((q) => buildQuestionState(q, by.get(q.id) || [], photosFor(photos, q.id), cfg)) });
 }
@@ -47,8 +49,8 @@ async function state(db) {
 async function results(db, env, pin) {
   if (!env.PIN || pin !== env.PIN) return json({ ok: false, error: 'pin' });
   const { questions, photos, by } = await load(db);
-  const open = isOpen((await db.prepare(OPEN_SQL).all()).results);
-  return json({ open, questions: questions.map((q) => {
+  const o = (await db.prepare(OPEN_SQL).all()).results;
+  return json({ open: isOpen(o), ended: isEnded(o), questions: questions.map((q) => {
     const answers = by.get(q.id) || [];
     const labels = new Map(photosFor(photos, q.id).map((ph) => [normalizeKey(ph.id), ph.label]));
     return { id: q.id, text: q.text, total: answers.length,
@@ -62,6 +64,14 @@ async function startPoll(db, env, body) {
   if (!env.PIN || body.pin !== env.PIN) return json({ ok: false, error: 'pin' });
   if (isOpen((await db.prepare(OPEN_SQL).all()).results)) return json({ ok: false, error: 'already_open' });
   await db.batch([db.prepare('DELETE FROM votes'), db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('open', '1')")]);
+  return json({ ok: true });
+}
+
+// Body: {action:'close', pin}: the owner ends the voting. Votes are kept; only an open poll can be closed.
+async function closePoll(db, env, body) {
+  if (!env.PIN || body.pin !== env.PIN) return json({ ok: false, error: 'pin' });
+  if (!isOpen((await db.prepare(OPEN_SQL).all()).results)) return json({ ok: false, error: 'not_open' });
+  await db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('open', '2')").run();
   return json({ ok: true });
 }
 
@@ -85,7 +95,9 @@ export default {
         let body;
         try { body = JSON.parse(await request.text()); } catch { return json({ ok: false, error: 'bad_request' }); }
         if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_request' });
-        return body.action === 'open' ? await startPoll(env.DB, env, body) : await vote(env.DB, body);
+        if (body.action === 'open') return await startPoll(env.DB, env, body);
+        if (body.action === 'close') return await closePoll(env.DB, env, body);
+        return await vote(env.DB, body);
       }
       const action = url.searchParams.get('action');
       if (action === 'state') return await state(env.DB);

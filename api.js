@@ -22,7 +22,7 @@ function mockTally(a) {
 }
 const mockApi = {
   async state() {
-    if (!mock.open) return { open: false, questions: [] };
+    if (!mock.open) return { open: false, ended: !!mock.ended, questions: [] };
     return { open: true, questions: mock.qs.map((q) => {
       const a = mock.votes[q.id];
       if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
@@ -57,17 +57,28 @@ export async function sendVotes(votes) {
 export async function startPoll(pin) {
   if (!API_URL) {
     if (pin !== mock.pin) return { ok: false, error: 'pin' };
-    mock.open = true;
+    mock.open = true; mock.ended = false;
     return { ok: true };
   }
   const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'open', pin }) });
   return r.json();
 }
 
+// The owner ends the voting; votes are kept.
+export async function closePoll(pin) {
+  if (!API_URL) {
+    if (pin !== mock.pin) return { ok: false, error: 'pin' };
+    mock.open = false; mock.ended = true;
+    return { ok: true };
+  }
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'close', pin }) });
+  return r.json();
+}
+
 export async function getResults(pin) {
   if (!API_URL) {
     if (pin !== mock.pin) return { ok: false, error: 'pin' };
-    return { open: mock.open, questions: mock.qs.map((q) => ({ id: q.id, text: q.text, total: mock.votes[q.id].length,
+    return { open: mock.open, ended: !!mock.ended, questions: mock.qs.map((q) => ({ id: q.id, text: q.text, total: mock.votes[q.id].length,
       groups: mockTally(mock.votes[q.id]).map((g) => ({ label: g.label, count: g.count })) })) };
   }
   const r = await fetch(API_URL + '?action=results&pin=' + encodeURIComponent(pin));
