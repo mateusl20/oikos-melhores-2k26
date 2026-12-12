@@ -28,8 +28,7 @@ const WAIT_LINES = ['A polir os troféus… 🏆', 'A afinar os microfones… �
 function waiting(ended = false) {
   const s = ended ? endedPage() : el(`<section class="screen hero wait"><div class="confetti" aria-hidden="true">${['🎉', '✨', '🏆', '🎊', '⭐', '🎄'].map((e) => `<i>${e}</i>`).join('')}</div>
     <div class="trophy" aria-hidden="true">⏳</div><h1>Calma aí!</h1>
-    <p class="big">O inquérito ainda não abriu.</p><p class="line" id="line">${WAIT_LINES[0]}</p>
-    <p>Não feches esta página: ela abre sozinha quando for a hora. 🙌</p></section>`);
+    <p class="big">O inquérito ainda não abriu.</p><p class="line" id="line">${WAIT_LINES[0]}</p></section>`);
   show(s);
   let n = 0;
   const swap = ended ? 0 : setInterval(() => { n = (n + 1) % WAIT_LINES.length; s.querySelector('#line').textContent = WAIT_LINES[n]; }, 3000);
