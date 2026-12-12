@@ -13,11 +13,10 @@ INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p5', '
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p6', 'Marta - Marta', 'img/06.jpg', 3);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p7', 'Yasmin - Miriam', 'img/07.jpg', 4);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p9', 'Natacha - Damarís', 'img/09.jpg', 5);
-INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p10', 'Raquel Santos', 'img/10.jpg', 6);
-INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p11', 'Raquel Lagos - Marta', 'img/11.jpg', 7);
+INSERT INTO photos (question_id, id, label, url, position) VALUES INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p11', 'Raquel Lagos - Marta', 'img/11.jpg', 7);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p18', 'Doriane - Hagar', 'img/18.jpg', 8);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p20', 'João - João Batista', 'img/20.jpg', 9);
-INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p21', 'Noé e os animais', 'img/21.jpg', 10);
+INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p21', 'A Arca de Noé', 'img/21.jpg', 10);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p22', 'Graciete - Mulher do Fluxo de Sangue', 'img/22.jpg', 11);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p24', 'Alexandre - Simão Pedro', 'img/24.jpg', 12);
 INSERT INTO photos (question_id, id, label, url, position) VALUES ('n5', 'p25', 'Moisés e as Águas', 'img/25.jpg', 13);
