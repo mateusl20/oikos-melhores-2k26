@@ -41,12 +41,12 @@
       try { r = await getResults(pin); } catch { return login('Sem ligação. Tenta outra vez.'); }
       if (r.ok === false) { pin = ''; return login('PIN errado'); }
       const gate = r.open
-        ? `<div class="gate on"><b>✅ Inquérito aberto</b><button class="btn ghost" id="stop">⏹ Encerrar votações</button><p class="err" id="starterr"></p></div>`
+        ? `<div class="gate on"><b>✅ Votação aberta</b><button class="btn ghost" id="stop">⏹ Encerrar votações</button><p class="err" id="starterr"></p></div>`
         : r.ended
           ? `<div class="gate off"><b>🏁 Votações encerradas</b><span>Quem abrir o QR vê que acabou. Os votos estão guardados. Iniciar de novo APAGA todos os votos.</span>
              <button class="btn" id="start">▶ Iniciar de novo</button><p class="err" id="starterr"></p></div>`
-          : `<div class="gate off"><b>⏸ Inquérito fechado</b><span>Quem abrir o QR vê a página de espera. Ao iniciar, os votos de teste são apagados.</span>
-             <button class="btn" id="start">▶ Iniciar inquérito</button><p class="err" id="starterr"></p></div>`;
+          : `<div class="gate off"><b>⏸ Votação fechada</b><span>Quem abrir o QR vê a página de espera. Ao iniciar, os votos de teste são apagados.</span>
+             <button class="btn" id="start">▶ Iniciar a votação</button><p class="err" id="starterr"></p></div>`;
       stage.innerHTML = `<section class="screen"><div class="brand">OIKOS · RESULTADOS</div>${gate}${r.questions.map((q) => {
         const top = q.groups.length ? q.groups[0].count : 1;
         return `<div class="q"><h2>${esc(q.text)}</h2><div class="progress">${q.total} votos</div>${q.groups.map((g, i) =>
@@ -65,7 +65,7 @@
       };
       const start = stage.querySelector('#start');
       if (start) start.onclick = async () => {
-        if (!confirm('Isto APAGA todos os votos e abre o inquérito a toda a gente. Continuar?')) return;
+        if (!confirm('Isto APAGA todos os votos e abre a votação a toda a gente. Continuar?')) return;
         start.disabled = true;
         let res; try { res = await startPoll(pin); } catch { res = { ok: false, error: 'net' }; }
         if (res.ok || res.error === 'already_open') return load();
