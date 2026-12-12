@@ -38,9 +38,9 @@ h2 { font-size: clamp(24px, 7vw, 32px); line-height: 1.2; margin: 0; }
 .badge { padding: 6px 18px; border-radius: 999px; font-weight: 800; letter-spacing: .12em; color: #2a1a00;
   background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 .carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  margin: 0 -20px; padding: 4px 16vw; }
+  margin: 0 -20px; padding: 4px 19vw; }
 .carousel::-webkit-scrollbar { display: none; }
-.carousel img { flex: 0 0 68vw; max-width: 320px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 20px; scroll-snap-align: center;
+.carousel img { flex: 0 0 62vw; max-width: 300px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 20px; scroll-snap-align: center;
   background: var(--card); border: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); }
 .count { text-align: center; color: var(--muted); font-weight: 700; }
 input[type=text] {
