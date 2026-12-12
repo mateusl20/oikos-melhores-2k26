@@ -34,6 +34,17 @@ h2 { font-size: clamp(24px, 7vw, 32px); line-height: 1.2; margin: 0; }
 .hero { text-align: center; align-items: center; }
 .hero .btn { align-self: stretch; }
 .trophy { font-size: 96px; line-height: 1; filter: drop-shadow(0 0 28px color-mix(in srgb, var(--accent) 70%, transparent)); animation: float 3s ease-in-out infinite; }
+.wait .big { font-size: 22px; font-weight: 800; margin: 0; }
+.wait .line { min-height: 1.6em; color: var(--accent); font-weight: 700; margin: 0; animation: fade 3s infinite; }
+@keyframes fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+.wait .trophy { animation: spinwait 2.4s ease-in-out infinite; }
+@keyframes spinwait { 0%, 40% { transform: rotate(0); } 60%, 100% { transform: rotate(180deg); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -40px; font-style: normal; font-size: 28px; animation: fall 6s linear infinite; }
+.confetti i:nth-child(1) { left: 8%; animation-delay: 0s; } .confetti i:nth-child(2) { left: 26%; animation-delay: 1.4s; }
+.confetti i:nth-child(3) { left: 44%; animation-delay: 3s; } .confetti i:nth-child(4) { left: 62%; animation-delay: .7s; }
+.confetti i:nth-child(5) { left: 78%; animation-delay: 2.2s; } .confetti i:nth-child(6) { left: 92%; animation-delay: 4s; }
+@keyframes fall { to { transform: translateY(115vh) rotate(360deg); } }
 @keyframes float { 50% { transform: translateY(-10px) rotate(-3deg); } }
 .badge { padding: 6px 18px; border-radius: 999px; font-weight: 800; letter-spacing: .12em; color: #2a1a00;
   background: linear-gradient(90deg, var(--accent), var(--accent2)); }
@@ -69,5 +80,5 @@ input[type=text]:focus { border-color: var(--accent); }
 .spinner { width: 64px; height: 64px; margin: 0 auto; border: 6px solid rgba(255, 255, 255, .2); border-top-color: var(--accent);
   border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { *, .screen, .ok, .trophy { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, .screen, .ok, .trophy, .confetti i, .wait .line { animation: none !important; transition: none !important; }
   .spinner { animation: spin 1.6s linear infinite !important; } /* keep the spinner, only slower */ }

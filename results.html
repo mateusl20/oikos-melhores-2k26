@@ -12,12 +12,16 @@
     .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
     .lead b { color: var(--accent); }
     .q { background: var(--card); border-radius: 16px; padding: 16px; }
+    .gate { border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+    .gate.on { background: rgba(60, 200, 110, .18); font-weight: 800; }
+    .gate.off { background: rgba(255, 211, 77, .14); border: 2px solid var(--accent); }
+    .gate span { color: var(--muted); }
   </style>
 </head>
 <body>
   <main id="stage"></main>
   <script type="module">
-    import { getResults } from './api.js';
+    import { getResults, startPoll } from './api.js';
     const stage = document.getElementById('stage');
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let pin = ''; // kept in memory only
@@ -36,13 +40,26 @@
       let r;
       try { r = await getResults(pin); } catch { return login('Sem ligação. Tenta outra vez.'); }
       if (r.ok === false) { pin = ''; return login('PIN errado'); }
-      stage.innerHTML = `<section class="screen"><div class="brand">OIKOS · RESULTADOS</div>${r.questions.map((q) => {
+      const gate = r.open
+        ? '<div class="gate on">✅ Inquérito aberto</div>'
+        : `<div class="gate off"><b>⏸ Inquérito fechado</b><span>Quem abrir o QR vê a página de espera. Ao iniciar, os votos de teste são apagados.</span>
+           <button class="btn" id="start">▶ Iniciar inquérito</button><p class="err" id="starterr"></p></div>`;
+      stage.innerHTML = `<section class="screen"><div class="brand">OIKOS · RESULTADOS</div>${gate}${r.questions.map((q) => {
         const top = q.groups.length ? q.groups[0].count : 1;
         return `<div class="q"><h2>${esc(q.text)}</h2><div class="progress">${q.total} votos</div>${q.groups.map((g, i) =>
           `<div class="row ${i === 0 ? 'lead' : ''}"><span>${i === 0 ? '<b>🏆</b> ' : ''}${esc(g.label)} · ${g.count}</span>
            <div class="bar"><i style="width:${Math.round(g.count / top * 100)}%"></i></div></div>`).join('')}</div>`;
       }).join('')}<button class="btn ghost" id="refresh">Atualizar</button></section>`;
       stage.querySelector('#refresh').onclick = load;
+      const start = stage.querySelector('#start');
+      if (start) start.onclick = async () => {
+        if (!confirm('Isto APAGA todos os votos e abre o inquérito a toda a gente. Continuar?')) return;
+        start.disabled = true;
+        let res; try { res = await startPoll(pin); } catch { res = { ok: false, error: 'net' }; }
+        if (res.ok || res.error === 'already_open') return load();
+        start.disabled = false;
+        stage.querySelector('#starterr').textContent = res.error === 'pin' ? 'PIN errado' : 'Não deu. Tenta outra vez.';
+      };
     }
     login();
   </script>

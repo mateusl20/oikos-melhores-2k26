@@ -4,6 +4,7 @@ import { API_URL } from './config.js';
 const mock = {
   votes: { n1: [], n2: [], n3: [], n4: [], n5: [] },
   pin: '1234',
+  open: true, // the mock starts open so the page can be tried without a backend
   qs: [
     { id: 'n1', text: 'Quem foi o jovem mais acolhedor?', hint: 'Quem se esforça para que todos se sintam em casa?', type: 'text' },
     { id: 'n2', text: 'Quem foi o jovem mais disponível para servir?', hint: 'Quem mais te inspirou com o seu serviço a Deus este ano?', type: 'text' },
@@ -21,7 +22,8 @@ function mockTally(a) {
 }
 const mockApi = {
   async state() {
-    return { questions: mock.qs.map((q) => {
+    if (!mock.open) return { open: false, questions: [] };
+    return { open: true, questions: mock.qs.map((q) => {
       const a = mock.votes[q.id];
       if (q.type === 'photo') return { ...q, mode: 'choice', options: mock.photos };
       if (a.length >= 8) return { ...q, mode: 'choice', options: mockTally(a).map((g) => ({ id: norm(g.label), label: g.label })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)) };
@@ -51,10 +53,21 @@ export async function sendVotes(votes) {
   return r.json();
 }
 
+// The owner starts the poll (also wipes the test votes). Returns {ok} or {ok:false, error}.
+export async function startPoll(pin) {
+  if (!API_URL) {
+    if (pin !== mock.pin) return { ok: false, error: 'pin' };
+    mock.open = true;
+    return { ok: true };
+  }
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'open', pin }) });
+  return r.json();
+}
+
 export async function getResults(pin) {
   if (!API_URL) {
     if (pin !== mock.pin) return { ok: false, error: 'pin' };
-    return { questions: mock.qs.map((q) => ({ id: q.id, text: q.text, total: mock.votes[q.id].length,
+    return { open: mock.open, questions: mock.qs.map((q) => ({ id: q.id, text: q.text, total: mock.votes[q.id].length,
       groups: mockTally(mock.votes[q.id]).map((g) => ({ label: g.label, count: g.count })) })) };
   }
   const r = await fetch(API_URL + '?action=results&pin=' + encodeURIComponent(pin));

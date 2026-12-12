@@ -23,6 +23,23 @@ function intro() {
   show(s);
 }
 
+// Poll not started yet: a playful page that checks every 5 s and moves on by itself.
+const WAIT_LINES = ['A polir os troféus… 🏆', 'A afinar os microfones… 🎤', 'A contar até três… (ainda não) 😏', 'A aquecer os dedos para votar… 👆', 'Já ensaiaste o nome em quem vais votar? 👀'];
+function waiting() {
+  const s = el(`<section class="screen hero wait"><div class="confetti" aria-hidden="true">${['🎉', '✨', '🏆', '🎊', '⭐', '🎄'].map((e) => `<i>${e}</i>`).join('')}</div>
+    <div class="trophy" aria-hidden="true">⏳</div><h1>Calma aí!</h1>
+    <p class="big">O inquérito ainda não abriu.</p><p class="line" id="line">${WAIT_LINES[0]}</p>
+    <p>Não feches esta página: ela abre sozinha quando for a hora. 🙌</p></section>`);
+  show(s);
+  let n = 0;
+  const swap = setInterval(() => { n = (n + 1) % WAIT_LINES.length; s.querySelector('#line').textContent = WAIT_LINES[n]; }, 3000);
+  const check = setInterval(async () => {
+    let st; try { st = await getState(); } catch { return; }
+    if (st.open === false) return;
+    clearInterval(swap); clearInterval(check); intro();
+  }, 5000);
+}
+
 function outro() {
   const s = el(`<section class="screen"><div class="ok">🏆</div><h1>Obrigado!</h1>
     <p>Podes votar outra vez quantas vezes quiseres. Só não vale votar em ti mesmo 😏</p>
@@ -35,6 +52,7 @@ function outro() {
 async function start() {
   let state;
   try { state = await getState(); } catch { return fail(start); }
+  if (state.open === false) return waiting();
   ask(state.questions, 0, []);
 }
 
@@ -92,7 +110,7 @@ async function submit(ballot) {
   try { res = await sendVotes(ballot); } catch { res = { ok: false }; }
   if (res.ok) return outro();
   // The server refused the ballot itself (a question changed): retrying the same ballot cannot work.
-  const stale = ['invalid_answer', 'unknown_option', 'unknown_question', 'bad_request'].includes(res.error);
+  const stale = ['invalid_answer', 'unknown_option', 'unknown_question', 'bad_request', 'closed'].includes(res.error);
   if (stale) return fail(start, 'Alguma coisa mudou. Vamos recomeçar.', 'Recomeçar');
   fail(() => submit(ballot)); // network or busy: the answers are still here, just retry
 }
@@ -103,4 +121,8 @@ function fail(retry, msg = NET_ERROR, label = 'Tentar outra vez') {
   show(s);
 }
 
-intro();
+// Closed poll: the wait page first, so nobody even sees the "Começar" button.
+(async () => {
+  try { if ((await getState()).open === false) return waiting(); } catch { /* offline: the intro handles it when they press Começar */ }
+  intro();
+})();

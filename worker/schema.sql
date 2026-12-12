@@ -8,3 +8,4 @@ CREATE TABLE IF NOT EXISTS votes (
 CREATE INDEX IF NOT EXISTS votes_question ON votes (question_id);
 CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO config (key, value) VALUES ('threshold', '30');
+INSERT OR IGNORE INTO config (key, value) VALUES ('open', '0'); -- closed until the owner presses Start on the results page

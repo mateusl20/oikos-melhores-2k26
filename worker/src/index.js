@@ -8,9 +8,14 @@ const CORS = {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
+// The poll is closed until the owner starts it (config 'open' = '1'): a missing row means closed.
+const OPEN_SQL = "SELECT value FROM config WHERE key = 'open'";
+const isOpen = (rows) => rows.length > 0 && rows[0].value === '1';
+
 const content = (db) => db.batch([
   db.prepare('SELECT id, text, hint, type FROM questions ORDER BY position'),
   db.prepare('SELECT question_id AS questionId, id, label, url FROM photos ORDER BY position'),
+  db.prepare(OPEN_SQL),
 ]);
 
 async function load(db) {
@@ -34,14 +39,16 @@ async function load(db) {
 const photosFor = (photos, qid) => photos.filter((x) => x.questionId === qid).map(({ id, label, url }) => ({ id, label, url }));
 
 async function state(db) {
+  if (!isOpen((await db.prepare(OPEN_SQL).all()).results)) return json({ open: false, questions: [] }); // cheap: phones poll this while waiting
   const { questions, photos, cfg, by } = await load(db);
-  return json({ questions: questions.map((q) => buildQuestionState(q, by.get(q.id) || [], photosFor(photos, q.id), cfg)) });
+  return json({ open: true, questions: questions.map((q) => buildQuestionState(q, by.get(q.id) || [], photosFor(photos, q.id), cfg)) });
 }
 
 async function results(db, env, pin) {
   if (!env.PIN || pin !== env.PIN) return json({ ok: false, error: 'pin' });
   const { questions, photos, by } = await load(db);
-  return json({ questions: questions.map((q) => {
+  const open = isOpen((await db.prepare(OPEN_SQL).all()).results);
+  return json({ open, questions: questions.map((q) => {
     const answers = by.get(q.id) || [];
     const labels = new Map(photosFor(photos, q.id).map((ph) => [normalizeKey(ph.id), ph.label]));
     return { id: q.id, text: q.text, total: answers.length,
@@ -49,12 +56,19 @@ async function results(db, env, pin) {
   }) });
 }
 
-// Body: {votes: [{questionId, answer}, ...]} (sent as text/plain). One voter's whole ballot, all or nothing.
-async function vote(db, request) {
-  let body;
-  try { body = JSON.parse(await request.text()); } catch { return json({ ok: false, error: 'bad_request' }); }
-  if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_request' });
-  const [q, p] = await content(db); // a vote needs only the questions and photos, not every vote so far
+// Body: {action:'open', pin}: the owner starts the poll. Wipes every vote (the test ones) and opens it.
+// Already open -> refused, so a second click can never wipe real votes.
+async function startPoll(db, env, body) {
+  if (!env.PIN || body.pin !== env.PIN) return json({ ok: false, error: 'pin' });
+  if (isOpen((await db.prepare(OPEN_SQL).all()).results)) return json({ ok: false, error: 'already_open' });
+  await db.batch([db.prepare('DELETE FROM votes'), db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('open', '1')")]);
+  return json({ ok: true });
+}
+
+// Body: {votes: [{questionId, answer}, ...]}. One voter's whole ballot, all or nothing.
+async function vote(db, body) {
+  const [q, p, o] = await content(db); // a vote needs only the questions and photos, not every vote so far
+  if (!isOpen(o.results)) return json({ ok: false, error: 'closed' });
   const v = validateVotes(q.results, p.results, body.votes);
   if (!v.ok) return json(v);
   const stmt = db.prepare('INSERT INTO votes (question_id, answer) VALUES (?, ?)');
@@ -67,7 +81,12 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     try {
       const url = new URL(request.url);
-      if (request.method === 'POST') return await vote(env.DB, request);
+      if (request.method === 'POST') { // sent as text/plain so the browser skips a CORS preflight
+        let body;
+        try { body = JSON.parse(await request.text()); } catch { return json({ ok: false, error: 'bad_request' }); }
+        if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_request' });
+        return body.action === 'open' ? await startPoll(env.DB, env, body) : await vote(env.DB, body);
+      }
       const action = url.searchParams.get('action');
       if (action === 'state') return await state(env.DB);
       if (action === 'results') return await results(env.DB, env, url.searchParams.get('pin') || '');
